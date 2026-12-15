@@ -297,6 +297,8 @@ void mbtiles_map_image_to_pmtiles(char *fname, metadata m, bool tile_compression
 
 		if (m.format == "pbf") {
 			header.tile_type = pmtiles::TILETYPE_MVT;
+		} else if (m.format == "mlt") {
+			header.tile_type = pmtiles::TILETYPE_MLT;
 		} else if (m.format == "png") {
 			header.tile_type = pmtiles::TILETYPE_PNG;
 		} else {

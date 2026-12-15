@@ -763,6 +763,14 @@ mlt-output-test: tippecanoe tippecanoe-decode tile-join tippecanoe-overzoom
 	./tile-join -f --output-format=mlt -e tests/mlt/join-out-dir tests/mlt/mvt-source.mbtiles
 	@test $$(find tests/mlt/join-out-dir -name '*.mlt' | wc -l) -gt 0 || (echo "FAIL: No .mlt files in tile-join directory output" && exit 1)
 	@test $$(find tests/mlt/join-out-dir -name '*.pbf' | wc -l) -eq 0 || (echo "FAIL: .pbf files in tile-join MLT directory output" && exit 1)
+	# tile-join writes MLT tiles to a PMTiles archive whose header says so: tile type 0x6, at byte 99
+	./tile-join -f --output-format=mlt -o tests/mlt/join-out.pmtiles tests/mlt/mvt-source.mbtiles
+	@test "$$(od -An -tu1 -j99 -N1 tests/mlt/join-out.pmtiles | tr -d ' ')" = 6 || (echo "FAIL: tile-join MLT PMTiles output is not tile type MLT" && exit 1)
+	./tippecanoe-decode -x generator -x generator_options tests/mlt/join-out.pmtiles > tests/mlt/join-out.pmtiles.json.check
+	cmp tests/mlt/join-out.pmtiles.json.check tests/mlt/join-out.mbtiles.json
+	# tippecanoe writes one too
+	./tippecanoe -q -z5 -f --output-format=mlt -o tests/mlt/out.pmtiles tests/mlt/roundtrip.geojson
+	@test "$$(od -An -tu1 -j99 -N1 tests/mlt/out.pmtiles | tr -d ' ')" = 6 || (echo "FAIL: tippecanoe MLT PMTiles output is not tile type MLT" && exit 1)
 	# tippecanoe-overzoom writes MLT tiles
 	rm -rf tests/mlt/mvt-source-dir
 	./tippecanoe -q -z5 -f -e tests/mlt/mvt-source-dir tests/mlt/roundtrip.geojson
@@ -773,6 +781,7 @@ mlt-output-test: tippecanoe tippecanoe-decode tile-join tippecanoe-overzoom
 	cmp tests/mlt/overzoom-out.json.check tests/mlt/overzoom.json
 	rm -f tests/mlt/mvt-source.mbtiles tests/mlt/join-out.mbtiles tests/mlt/join-out.mbtiles.json.check
 	rm -f tests/mlt/overzoom-out.mlt tests/mlt/overzoom-out.json.check
+	rm -f tests/mlt/join-out.pmtiles tests/mlt/join-out.pmtiles.json.check tests/mlt/out.pmtiles
 	rm -rf tests/mlt/join-out-dir tests/mlt/mvt-source-dir
 
 # Use this target to regenerate the standards that the tests are compared against
